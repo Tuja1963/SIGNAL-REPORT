@@ -21,6 +21,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Übersetzungsspeicher wiederherstellen
+        uses: actions/cache@v4
+        with:
+          path: translation_cache.json
+          key: ${{ runner.os }}-ls-translation-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-ls-translation-
+
       - name: Benötigte Pakete installieren
         run: pip install -r requirements.txt
 
