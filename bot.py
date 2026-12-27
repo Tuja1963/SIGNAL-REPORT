@@ -104,6 +104,10 @@ def split_translation_segments(text):
     return segments
 
 
+class TranslationError(RuntimeError):
+    """Der Bericht darf ohne vollständige Übersetzung nicht ausgegeben werden."""
+
+
 def translate_text(text, cache=None, budget=None):
     """Übersetzt einen einzelnen öffentlichen Meldungsabsatz von Englisch nach Deutsch."""
     original = clean(text)
@@ -121,8 +125,7 @@ def translate_text(text, cache=None, budget=None):
     for segment in segments:
         char_count = len(segment)
         if budget[0] + char_count > MAX_TRANSLATION_CHARS:
-            print("MyMemory-Tagesbudget vorsorglich erreicht; Originaltext bleibt erhalten.")
-            return original
+            raise TranslationError("Übersetzungskontingent für diesen Bericht erreicht.")
 
         try:
             response = requests.get(
@@ -140,8 +143,7 @@ def translate_text(text, cache=None, budget=None):
             budget[0] += char_count
             translated_segments.append(clean(html.unescape(translated)))
         except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
-            print(f"MyMemory-Übersetzung nicht verfügbar: {exc}")
-            return original
+            raise TranslationError(f"MyMemory-Übersetzung fehlgeschlagen: {exc}") from exc
 
     result = clean(" ".join(translated_segments))
     cache[original] = result or original
@@ -707,7 +709,13 @@ def main():
         sources.append(rockstar)
 
     print("\nBericht wird erstellt ...\n")
-    print(create_report(sources))
+    try:
+        report = create_report(sources)
+    except TranslationError as exc:
+        print(f"BERICHT NICHT AUSGEGEBEN: {exc}")
+        print("Es wurde kein unvollständig übersetzter Bericht erstellt.")
+        return
+    print(report)
     print("\nAuswertung abgeschlossen.")
 
 
