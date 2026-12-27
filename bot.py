@@ -578,7 +578,7 @@ def item_matches_week(text, window):
         "January|February|March|April|May|June|July|August|September|October|November|December"
     )
     patterns = (
-        rf"\\b({month_names})\\s+(\\d{{1,2}})(?:,?\\s+(\\d{{4}}))?\\s*(?:to|through|–|—|-)\\s*(?:({month_names})\\s+)?(\\d{{1,2}})(?:,?\\s+(\\d{{4}}))?\\b",
+        rf"\b({month_names})\s+(\d{{1,2}})(?:,?\s+(\d{{4}}))?\s*(?:to|through|–|—|-)\s*(?:({month_names})\s+)?(\d{{1,2}})(?:,?\s+(\d{{4}}))?\b",
     )
     months = {name.lower(): number for number, name in enumerate(
         ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"), 1
@@ -605,7 +605,7 @@ def item_matches_week(text, window):
 
 def clean_repeated_multipliers(text):
     """Entfernt direkt doppelt extrahierte Multiplikatoren wie '5x 5x'."""
-    return re.sub(r"\\b(\\d+)\\s*[x×](?:\\s+\\1\\s*[x×])+\\b", r"\\1x", clean(text))
+    return re.sub(r"\b(\d+)\s*[x×](?:\s+\1\s*[x×])+\b", r"\1x", clean(text))
 
 
 def duplicate_item_key(items, text, category):
