@@ -600,6 +600,24 @@ def item_matches_week(text, window):
         except ValueError:
             return False
         return item_start < end.date() and item_end >= start.date()
+
+    # Auch Monatsankündigungen ohne Tageszahl erkennen (z. B. "available in January").
+    month_match = re.search(
+        rf"\\b(?:in|during|from|starting|available in)\\s+({month_names})"
+        rf"(?:\\s+(\\d{{4}}))?\\b",
+        value,
+        re.IGNORECASE,
+    )
+    if month_match:
+        month_name, year_text = month_match.groups()
+        month_number = months[month_name.lower()]
+        year_number = int(year_text) if year_text else start.year
+        if not year_text and month_number < start.month:
+            year_number += 1
+        month_start = date(year_number, month_number, 1)
+        next_month = date(year_number + (month_number == 12), (month_number % 12) + 1, 1)
+        return month_start < end.date() and next_month > start.date()
+
     return True
 
 
@@ -631,29 +649,31 @@ def is_current_source_block(source_name, block):
         return True
 
     context = " ".join(block.get("context", []))
-    if not context:
-        return True
+    # Ohne Abschnittsüberschrift ist die Zuordnung nicht belastbar:
+    # lieber eine Meldung weglassen als fremde Wochen/Monatsangebote ausgeben.
+    if not context.strip():
+        return False
 
     heading = normalize(context)
     excluded_sections = (
-        "announced boosts",
-        "announced boost",
-        "angekundigte boni",
-        "upcoming bonuses",
-        "upcoming events",
-        "next week",
-        "gta monthly benefits",
-        "gta members this month",
-        "gta plus members this month",
-        "gta monthly",
-        "previous week",
-        "last week",
-        "past weeks",
-        "previous rotation",
-        "previous updates",
-        "history of weekly updates",
+        "announced boosts", "announced boost", "angekundigte boni",
+        "upcoming bonuses", "upcoming events", "next week",
+        "gta monthly benefits", "gta members this month",
+        "gta plus members this month", "gta monthly", "gta plus",
+        "previous week", "last week", "past weeks",
+        "previous rotation", "previous updates", "history",
+        "archive", "archiv", "last month", "this month",
     )
-    return not any(section in heading for section in excluded_sections)
+    if any(section in heading for section in excluded_sections):
+        return False
+
+    text = normalize(block.get("text", ""))
+    if ("gta members" in text or "gta plus members" in text) and (
+        "free" in text or "benefit" in text or "gratis" in text
+    ):
+        return False
+
+    return True
 
 
 def collect(sources):
