@@ -455,6 +455,27 @@ class CollectionTests(unittest.TestCase):
         items, previews = collect(sources)
         self.assertFalse(previews)
 
+    def test_old_and_future_dated_items_are_excluded(self):
+        source = {"name": "GTABase", "window": weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ)), "blocks": [
+            {"text": "December 17-22: Win five modes for 200000 GTA$", "context": [], "preview": False},
+            {"text": "December 23-29: Win five snowball deathmatches for 200000 GTA$", "context": [], "preview": False},
+            {"text": "December 30, 2026 - January 6, 2027: Complete ten pizza deliveries", "context": [], "preview": False},
+        ]}
+        items, _ = collect([source])
+        texts = [entry["text"] for entry in items.values()]
+        self.assertEqual(len(texts), 1)
+        self.assertIn("December 23-29", texts[0])
+
+    def test_duplicate_multiplier_is_cleaned(self):
+        from bot import clean_repeated_multipliers
+        self.assertEqual(clean_repeated_multipliers("Pizza pays 5x 5x GTA$"), "Pizza pays 5x GTA$")
+
+    def test_multiweek_christmas_roundup_is_rejected(self):
+        from bot import is_editorial_noise
+        self.assertTrue(is_editorial_noise(
+            "The holidays are coming to GTA Online. Log in for gifts, earn weekly challenge rewards each week, and get 5X for pizza deliveries plus 3X for snowball deathmatches."
+        ))
+
     def test_near_identical_text_from_same_source_is_deduplicated(self):
         sources = [{
             "name": "GTABase",
