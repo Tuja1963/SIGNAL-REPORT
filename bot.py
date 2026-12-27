@@ -1,4 +1,5 @@
 
+import html
 import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -27,6 +28,11 @@ TIMEZONE = ZoneInfo("Europe/Berlin")
 TIMEOUT = 25
 MAX_ITEMS = 12
 ROCKSTAR_MAX_POSTS = 250
+
+MYMEMORY_API = "https://api.mymemory.translated.net/get"
+MAX_TRANSLATION_BYTES = 500
+MAX_TRANSLATION_CHARS = 4500
+TRANSLATION_TIMEOUT = 15
 
 # Confirmed holiday rotations; the end date is exclusive.
 SPECIAL_WEEK_WINDOWS = (
@@ -71,6 +77,75 @@ def clean(value):
 def normalize(value):
     value = re.sub(r"[^\w\s]", " ", clean(value).lower())
     return re.sub(r"\s+", " ", value).strip()
+
+
+def split_translation_segments(text):
+    """Teilt einen einzelnen Absatz nur dann auf, wenn die API-Grenze es verlangt."""
+    if len(text.encode("utf-8")) <= MAX_TRANSLATION_BYTES:
+        return [text]
+
+    # MyMemory erlaubt maximal 500 Bytes je Segment. Bei langen Absätzen
+    # werden einzelne Sätze getrennt; überlange Sätze zusätzlich an Wortgrenzen.
+    sentences = re.split(r"(?<=[.!?])\\s+", text)
+    segments = []
+    for sentence in sentences:
+        words = sentence.split()
+        current = ""
+        for word in words:
+            candidate = f"{current} {word}".strip()
+            if len(candidate.encode("utf-8")) <= MAX_TRANSLATION_BYTES:
+                current = candidate
+            else:
+                if current:
+                    segments.append(current)
+                current = word
+        if current:
+            segments.append(current)
+    return segments
+
+
+def translate_text(text, cache=None, budget=None):
+    """Übersetzt einen einzelnen öffentlichen Meldungsabsatz von Englisch nach Deutsch."""
+    original = clean(text)
+    if not original:
+        return original
+
+    cache = cache if cache is not None else {}
+    budget = budget if budget is not None else [0]
+    if original in cache:
+        return cache[original]
+
+    segments = split_translation_segments(original)
+    translated_segments = []
+
+    for segment in segments:
+        char_count = len(segment)
+        if budget[0] + char_count > MAX_TRANSLATION_CHARS:
+            print("MyMemory-Tagesbudget vorsorglich erreicht; Originaltext bleibt erhalten.")
+            return original
+
+        try:
+            response = requests.get(
+                MYMEMORY_API,
+                params={"q": segment, "langpair": "en|de", "mt": "1"},
+                headers=HEADERS,
+                timeout=TRANSLATION_TIMEOUT,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            translated = payload.get("responseData", {}).get("translatedText", "")
+            if payload.get("responseStatus") != 200 or not translated:
+                raise ValueError("MyMemory lieferte keine gültige Übersetzung.")
+
+            budget[0] += char_count
+            translated_segments.append(clean(html.unescape(translated)))
+        except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
+            print(f"MyMemory-Übersetzung nicht verfügbar: {exc}")
+            return original
+
+    result = clean(" ".join(translated_segments))
+    cache[original] = result or original
+    return cache[original]
 
 
 def weekly_window(now=None):
@@ -516,8 +591,15 @@ def source_label(names):
     return " / ".join(names) + " (nicht direkt von Rockstar bestätigt)"
 
 
-def create_report(sources, now=None):
+def create_report(sources, now=None, translator=None):
     now = now or datetime.now(TIMEZONE)
+    translation_cache = {}
+    translation_budget = [0]
+
+    def german(value):
+        if translator is not None:
+            return translator(value)
+        return translate_text(value, cache=translation_cache, budget=translation_budget)
 
     wednesday = now.weekday() == 2
     thursday = now.weekday() == 3
@@ -557,7 +639,7 @@ def create_report(sources, now=None):
         if preview:
             for entry in list(preview.values())[:MAX_ITEMS]:
                 lines += [
-                    "- " + entry["text"],
+                    "- " + german(entry["text"]),
                     "  Quelle: " + source_label(entry["sources"]),
                     "",
                 ]
@@ -585,10 +667,10 @@ def create_report(sources, now=None):
             ]
 
             for entry in entries[:MAX_ITEMS]:
-                lines.append("- " + entry["text"])
+                lines.append("- " + german(entry["text"]))
 
                 if entry["context"]:
-                    lines.append("  Bereich: " + entry["context"])
+                    lines.append("  Bereich: " + german(entry["context"]))
 
                 lines += [
                     "  Quelle: " + source_label(entry["sources"]),
@@ -601,6 +683,7 @@ def create_report(sources, now=None):
         "Automatische Auswertung: Inhalte können unvollständig sein.",
         "Rockstar-Angaben haben Vorrang. Andere Quellen dienen "
         "zur Ergänzung und Gegenprüfung.",
+        "Meldungen werden sinngemäß übersetzt; bei Übersetzungsausfall bleibt der Originaltext stehen.",
         "",
         "Es wurde nichts an Discord gesendet.",
     ]
