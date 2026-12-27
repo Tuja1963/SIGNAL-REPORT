@@ -58,7 +58,7 @@ class TranslationTests(unittest.TestCase):
             translator=lambda value: "DE: " + value,
         )
         self.assertIn("DE: Earn double GTA$", report)
-        self.assertIn("DE: Rockstar Newswire > Weekly Bonuses", report)
+        self.assertNotIn("Rockstar Newswire > Weekly Bonuses", report)
 
 
 class ReportLimitTests(unittest.TestCase):
