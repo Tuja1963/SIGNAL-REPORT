@@ -383,6 +383,32 @@ class CollectionTests(unittest.TestCase):
         items, previews = collect(sources)
         self.assertFalse(previews)
 
+    def test_near_identical_text_from_same_source_is_deduplicated(self):
+        sources = [{
+            "name": "GTABase",
+            "blocks": [
+                {"text": "Christmas event offers double GTA$ on MonstroCiti missions this week.",
+                 "context": [], "preview": False},
+                {"text": "The Christmas event offers double GTA$ on MonstroCiti missions this week!",
+                 "context": [], "preview": False},
+            ],
+        }]
+        items, _ = collect(sources)
+        self.assertEqual(len(items), 1)
+
+    def test_near_duplicate_with_different_multiplier_is_kept(self):
+        sources = [{
+            "name": "GTABase",
+            "blocks": [
+                {"text": "Pizza This pays 5x GTA$ and RP this week.",
+                 "context": [], "preview": False},
+                {"text": "Pizza This pays 3x GTA$ and RP this week.",
+                 "context": [], "preview": False},
+            ],
+        }]
+        items, _ = collect(sources)
+        self.assertEqual(len(items), 2)
+
     def test_identical_text_from_two_sources_is_deduplicated(self):
         text = "Double GTA$ on selected missions this week"
         sources = [
