@@ -660,7 +660,7 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
 
     lines = [
         "=" * 42,
-        "LS-INSIDER",
+        "SIGNAL-REPORT",
         title,
         "=" * 42,
         "",
@@ -671,7 +671,6 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
     if not sources:
         lines += [
             "Keine Quelle konnte gelesen werden.",
-            "Es wurde nichts an Discord gesendet.",
         ]
         return "\n".join(lines)
 
@@ -735,14 +734,55 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
         "zur Ergänzung und Gegenprüfung.",
         "Meldungen werden sinngemäß ins Deutsche übersetzt. Bei Übersetzungsausfall wird kein Bericht ausgegeben.",
         "",
-        "Es wurde nichts an Discord gesendet.",
     ]
 
     return "\n".join(lines)
 
 
+def split_discord_messages(text, limit=2000):
+    """Teilt einen Bericht in Discord-konforme Nachrichten auf."""
+    messages = []
+    current = ""
+    for line in text.splitlines():
+        candidate = line if not current else current + "\n" + line
+        if len(candidate) <= limit:
+            current = candidate
+            continue
+        if current:
+            messages.append(current)
+            current = ""
+        while len(line) > limit:
+            messages.append(line[:limit])
+            line = line[limit:]
+        current = line
+    if current:
+        messages.append(current)
+    return messages
+
+
+def send_to_discord(report, token, channel_id):
+    """Veröffentlicht den Bericht im konfigurierten Discord-Kanal."""
+    if not token or not channel_id:
+        raise RuntimeError("DISCORD_TOKEN oder DISCORD_CHANNEL_ID fehlt.")
+
+    url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
+    headers = {
+        "Authorization": f"Bot {token}",
+        "Content-Type": "application/json",
+    }
+    for message in split_discord_messages(report):
+        response = requests.post(
+            url,
+            headers=headers,
+            json={"content": message, "allowed_mentions": {"parse": []}},
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+    print(f"Discord: Bericht in Kanal {channel_id} veröffentlicht.")
+
+
 def main():
-    print("LS-INSIDER startet ...")
+    print("SIGNAL-REPORT startet ...")
 
     sources = []
 
@@ -768,6 +808,21 @@ def main():
     finally:
         save_translation_cache(translation_cache, cache_path)
     print(report)
+
+    # Push-Läufe dienen der Entwicklung und dürfen keinen Bericht veröffentlichen.
+    event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+    if event_name in ("schedule", "workflow_dispatch"):
+        if sources:
+            send_to_discord(
+                report,
+                os.environ.get("DISCORD_TOKEN"),
+                os.environ.get("DISCORD_CHANNEL_ID"),
+            )
+        else:
+            print("Discord-Versand übersprungen: keine Quelle verfügbar.")
+    else:
+        print("Discord-Versand übersprungen (kein geplanter oder manueller Lauf).")
+
     print("\nAuswertung abgeschlossen.")
 
 
