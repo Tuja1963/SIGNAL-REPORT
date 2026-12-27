@@ -1,0 +1,37 @@
+name: SIGNAL-REPORT Discord-Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  discord-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Testnachricht senden und wieder löschen
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISCORD_TOKEN:-}" ] || [ -z "${DISCORD_CHANNEL_ID:-}" ]; then
+            echo "Discord-Secrets fehlen."
+            exit 1
+          fi
+
+          RESPONSE=$(curl -fsS -X POST \
+            "https://discord.com/api/v10/channels/${DISCORD_CHANNEL_ID}/messages" \
+            -H "Authorization: Bot ${DISCORD_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"content":"🧪 SIGNAL-REPORT Verbindungstest – diese Nachricht wird automatisch wieder gelöscht.","allowed_mentions":{"parse":[]}}')
+
+          MESSAGE_ID=$(echo "$RESPONSE" | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
+          echo "Testnachricht wurde gesendet: $MESSAGE_ID"
+
+          sleep 10
+
+          curl -fsS -X DELETE \
+            "https://discord.com/api/v10/channels/${DISCORD_CHANNEL_ID}/messages/${MESSAGE_ID}" \
+            -H "Authorization: Bot ${DISCORD_TOKEN}"
+
+          echo "Testnachricht erfolgreich gelöscht."
