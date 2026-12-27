@@ -61,6 +61,38 @@ class TranslationTests(unittest.TestCase):
         self.assertIn("DE: Rockstar Newswire > Weekly Bonuses", report)
 
 
+class ReportLimitTests(unittest.TestCase):
+    def test_max_items_is_a_global_report_limit(self):
+        blocks = []
+        for number in range(6):
+            blocks.append({
+                "text": f"Earn double GTA$ on featured missions number {number} this week.",
+                "context": ["Weekly Bonuses"],
+                "preview": False,
+            })
+        for number in range(6):
+            blocks.append({
+                "text": f"Claim free reward number {number} in GTA Online this week.",
+                "context": ["Free Offers"],
+                "preview": False,
+            })
+        blocks.append({
+            "text": "Get 30% off selected vehicles this week.",
+            "context": ["Discounts"],
+            "preview": False,
+        })
+
+        translated = []
+        report = create_report(
+            [{"name": "GTA BOOM", "blocks": blocks}],
+            now=datetime(2026, 12, 24, 12, 0, tzinfo=TZ),
+            translator=lambda value: translated.append(value) or "DE: " + value,
+        )
+
+        self.assertEqual(len(translated), 12)
+        self.assertNotIn("30% off selected vehicles", report)
+
+
 class WeeklyWindowTests(unittest.TestCase):
     def test_christmas_rotation_starts_on_december_23(self):
         start, end = weekly_window(datetime(2026, 12, 24, 12, 0, tzinfo=TZ))
