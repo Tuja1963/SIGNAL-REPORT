@@ -508,7 +508,7 @@ def is_editorial_noise(text):
         return True
 
     # Sammeltexte mit mehreren Wochenangeboten sind keine einzelne Meldung.
-    if re.search(r"\\b(?:each week|every week|weekly challenge of each week|plus .* for .* deliveries)\\b", value):
+    if re.search(r"\b(?:each week|every week|weekly challenge of each week|plus .* for .* deliveries)\b", value):
         return True
 
     if len(value) < 12:
