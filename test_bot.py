@@ -468,6 +468,18 @@ class CurrentSectionFilterTests(unittest.TestCase):
 
 
 class CollectionTests(unittest.TestCase):
+    def test_january_offer_is_excluded_from_december_week(self):
+        window = weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ))
+        self.assertFalse(item_matches_week(
+            "Free MonstroCiti: Claim in January from Southern San Andreas Super Autos",
+            window,
+        ))
+
+    def test_history_navigation_text_is_editorial_noise(self):
+        self.assertTrue(is_editorial_noise(
+            "In our news section you can browse the history of all previous GTA 5 weekly updates and bonuses."
+        ))
+
     def test_preview_item_is_also_kept_in_main_collection(self):
         sources = [{
             "name": "Rockstar Newswire",
