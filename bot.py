@@ -648,16 +648,57 @@ def duplicate_item_key(items, text, category):
     return None
 
 
-def is_current_source_block(source_name, block):
-    """Schließt Vorschau-, Rückblick- und Monatsbereiche aus Wochenquellen aus."""
+def is_current_source_block(source_name, block, window=None):
+    """Schließt Vorschau-, Rückblick-, Monats- und fremde Wochenbereiche aus."""
     if source_name not in ("GTA BOOM", "GTABase"):
         return True
 
-    context = " ".join(block.get("context", []))
+    context_items = block.get("context", [])
+    context = " ".join(context_items)
     # Ohne Abschnittsüberschrift ist die Zuordnung nicht belastbar:
     # lieber eine Meldung weglassen als fremde Wochen/Monatsangebote ausgeben.
     if not context.strip():
         return False
+
+    # Ein datierter Wochenupdate-Titel muss exakt zum aktiven Wochenfenster passen.
+    # Ein mehrwöchiger Weihnachtsevent-Titel darf nicht als aktuelle Wochenrubrik
+    # behandelt werden, nur weil sein Zeitraum die aktuelle Woche überlappt.
+    if window:
+        months = {
+            name.lower(): number for number, name in enumerate(
+                ("January", "February", "March", "April", "May", "June",
+                 "July", "August", "September", "October", "November", "December"), 1
+            )
+        }
+        range_pattern = re.compile(
+            r"GTA Online Weekly Update\\s*\\(\\s*"
+            r"([A-Z][a-z]+)\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?\\s*"
+            r"(?:to|–|—|-)\\s*"
+            r"(?:([A-Z][a-z]+)\\s+)?(\\d{1,2})(?:,?\\s+(\\d{4}))?\\s*\\)",
+            re.IGNORECASE,
+        )
+        for heading_item in context_items:
+            match = range_pattern.search(heading_item)
+            if not match:
+                continue
+            month1, day1, year1, month2, day2, year2 = match.groups()
+            month2 = month2 or month1
+            y1 = int(year1) if year1 else window[0].year
+            y2 = int(year2) if year2 else y1
+            m1, m2 = months.get(month1.lower()), months.get(month2.lower())
+            if not m1 or not m2:
+                return False
+            if not year2 and (m2, int(day2)) < (m1, int(day1)):
+                y2 += 1
+            try:
+                title_start = date(y1, m1, int(day1))
+                title_end = date(y2, m2, int(day2))
+            except ValueError:
+                return False
+            active_start = window[0].date()
+            active_end = (window[1] - timedelta(days=1)).date()
+            if title_start != active_start or title_end != active_end:
+                return False
 
     heading = normalize(context)
     excluded_sections = (
@@ -691,7 +732,7 @@ def collect(sources):
         # Jede Quelle wird gegen ihren eigenen bestätigten Zeitraum geprüft.
         source_window = source.get("window") or weekly_window()
         for block in source["blocks"]:
-            section_ok = is_current_source_block(source_name, block)
+            section_ok = is_current_source_block(source_name, block, source_window)
             text = clean_repeated_multipliers(block["text"])
             week_ok = item_matches_week(text, source_window)
             # Temporäre Diagnose für genau die auffälligen Inhalte aus dem Live-Bericht.
