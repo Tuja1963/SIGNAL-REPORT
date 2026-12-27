@@ -789,22 +789,41 @@ def collect(sources):
     return items, preview
 
 
-def source_label(names):
-    if "Rockstar Newswire" in names:
-        others = [
-            name for name in names
-            if name != "Rockstar Newswire"
-        ]
+def source_summary(sources, entries):
+    """Fasst geprüfte Quellen zusammen und trennt offizielle von ergänzenden Meldungen."""
+    checked = [source["name"] for source in sources]
+    entries = list(entries)
+    official_count = sum(
+        "Rockstar Newswire" in entry.get("sources", [])
+        for entry in entries
+    )
 
-        label = "Rockstar offiziell"
+    lines = ["QUELLENLAGE"]
+    if "Rockstar Newswire" not in checked:
+        lines.append("- Rockstar Newswire: nicht erreichbar; keine offizielle Gegenprüfung möglich.")
+    elif official_count:
+        lines.append(f"- Rockstar Newswire: {official_count} Meldungen offiziell bestätigt.")
+    else:
+        lines.append("- Rockstar Newswire: geprüft; keine passenden GTA-Online-Meldungen im Zeitraum gefunden.")
 
-        if others:
-            label += " | ergänzt durch " + " / ".join(others)
-
-        return label
-
-    return " / ".join(names) + " (nicht direkt von Rockstar bestätigt)"
-
+    for name in checked:
+        if name == "Rockstar Newswire":
+            continue
+        unconfirmed_count = sum(
+            name in entry.get("sources", [])
+            and "Rockstar Newswire" not in entry.get("sources", [])
+            for entry in entries
+        )
+        if unconfirmed_count:
+            lines.append(
+                f"- {name}: {unconfirmed_count} ergänzende Meldungen, "
+                "nicht direkt von Rockstar bestätigt."
+            )
+        elif any(name in entry.get("sources", []) for entry in entries):
+            lines.append(f"- {name}: ergänzend zur offiziellen Gegenprüfung herangezogen.")
+        else:
+            lines.append(f"- {name}: geprüft; keine zusätzlichen Meldungen übernommen.")
+    return lines
 
 def create_report(sources, now=None, translator=None, translation_cache=None):
     now = now or datetime.now(TIMEZONE)
@@ -854,7 +873,6 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
             for entry in list(preview.values())[:MAX_ITEMS]:
                 lines += [
                     "- " + german(entry["text"]),
-                    "  Quelle: " + source_label(entry["sources"]),
                     "",
                 ]
         else:
@@ -889,7 +907,6 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
             for entry in selected:
                 lines += [
                     "- " + german(entry["text"]),
-                    "  Quelle: " + source_label(entry["sources"]),
                     "",
                 ]
 
@@ -897,7 +914,11 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
             if remaining <= 0:
                 break
 
-    lines += [
+    lines += [""] + source_summary(
+        sources,
+        preview.values() if wednesday else items.values(),
+    ) + [
+        "",
         "-" * 42,
         "HINWEIS",
         "Automatische Auswertung: Inhalte können unvollständig sein.",
@@ -989,6 +1010,10 @@ def main():
                 os.environ.get("DISCORD_TOKEN"),
                 os.environ.get("DISCORD_CHANNEL_ID"),
             )
+            # Erst nach vollständig erfolgreichem Versand markieren.
+            # Der GitHub-Actions-Cache verhindert einen zweiten Versand am selben Tag.
+            with open(".signal-report-sent", "w", encoding="utf-8") as marker:
+                marker.write(datetime.now(TIMEZONE).strftime("%Y-%m-%d"))
         else:
             print("Discord-Versand übersprungen: keine Quelle verfügbar.")
     else:
