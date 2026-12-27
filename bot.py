@@ -801,14 +801,14 @@ def source_summary(sources):
     checked = [source["name"] for source in sources]
     lines = ["QUELLENLAGE"]
     if "Rockstar Newswire" in checked:
-        lines.append("- ROCKSTAR: offizielle Newswire-Meldungen.")
+        lines.append("- ROCKSTAR: Newswire geprüft; [ROCKSTAR] kennzeichnet direkt bestätigte Meldungen.")
     else:
         lines.append("- ROCKSTAR: Newswire nicht erreichbar; keine offizielle Gegenprüfung möglich.")
     for name in checked:
         if name != "Rockstar Newswire":
             lines.append(
-                f"- {name.upper()}: ergänzende Quelle; Meldungen ohne "
-                "ROCKSTAR-Kennzeichnung sind nicht offiziell bestätigt."
+                f"- {name.upper()}: ergänzende Quelle; [GTABASE] kennzeichnet "
+                "Meldungen, die nicht direkt von Rockstar bestätigt sind."
             )
     return lines
 
