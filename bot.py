@@ -671,10 +671,10 @@ def is_current_source_block(source_name, block, window=None):
             )
         }
         range_pattern = re.compile(
-            r"GTA Online Weekly Update\\s*\\(\\s*"
-            r"([A-Z][a-z]+)\\s+(\\d{1,2})(?:,?\\s+(\\d{4}))?\\s*"
-            r"(?:to|–|—|-)\\s*"
-            r"(?:([A-Z][a-z]+)\\s+)?(\\d{1,2})(?:,?\\s+(\\d{4}))?\\s*\\)",
+            r"GTA Online Weekly Update\s*\(\s*"
+            r"([A-Z][a-z]+)\s+(\d{1,2})(?:,?\s+(\d{4}))?\s*"
+            r"(?:to|–|—|-)\s*"
+            r"(?:([A-Z][a-z]+)\s+)?(\d{1,2})(?:,?\s+(\d{4}))?\s*\)",
             re.IGNORECASE,
         )
         for heading_item in context_items:
