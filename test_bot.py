@@ -1,12 +1,23 @@
 import unittest
+import tempfile
+import os
 import requests
 from unittest.mock import Mock, patch
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bot import classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError
+from bot import load_translation_cache, save_translation_cache, classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError
 
 TZ = ZoneInfo("Europe/Berlin")
+
+
+class TranslationCacheTests(unittest.TestCase):
+    def test_translation_cache_survives_reload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "translation_cache.json")
+            original = {"Double GTA$ this week": "Doppelte GTA$ diese Woche"}
+            save_translation_cache(original, path)
+            self.assertEqual(load_translation_cache(path), original)
 
 
 class TranslationTests(unittest.TestCase):
