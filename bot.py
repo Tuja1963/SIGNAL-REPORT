@@ -507,6 +507,10 @@ def is_editorial_noise(text):
     if len(clean(text)) > MAX_BLOCK_CHARS:
         return True
 
+    # Sammeltexte mit mehreren Wochenangeboten sind keine einzelne Meldung.
+    if re.search(r"\\b(?:each week|every week|weekly challenge of each week|plus .* for .* deliveries)\\b", value):
+        return True
+
     if len(value) < 12:
         return True
 
@@ -527,6 +531,8 @@ def is_editorial_noise(text):
         r"^salvage yard robberies$",
         r"^premium race trials$",
         r"^gun van primary discounts$",
+        r"^in our news section .* history .* weekly updates",
+        r"^browse .* history .* weekly updates",
     )
     return any(re.search(pattern, value, re.IGNORECASE) for pattern in noise_patterns)
 
@@ -562,6 +568,44 @@ def is_preview_content(text):
         r"nicht bestätigt",
     )
     return not any(re.search(pattern, value, re.IGNORECASE) for pattern in disclaimer_patterns)
+
+
+def item_matches_week(text, window):
+    """Schließt Meldungen aus, deren ausdrücklich genannter Zeitraum nicht zur Woche gehört."""
+    start, end = window
+    value = clean(text)
+    month_names = (
+        "January|February|March|April|May|June|July|August|September|October|November|December"
+    )
+    patterns = (
+        rf"\\b({month_names})\\s+(\\d{{1,2}})(?:,?\\s+(\\d{{4}}))?\\s*(?:to|through|–|—|-)\\s*(?:({month_names})\\s+)?(\\d{{1,2}})(?:,?\\s+(\\d{{4}}))?\\b",
+    )
+    months = {name.lower(): number for number, name in enumerate(
+        ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"), 1
+    )}
+    for pattern in patterns:
+        match = re.search(pattern, value, re.IGNORECASE)
+        if not match:
+            continue
+        month1, day1, year1, month2, day2, year2 = match.groups()
+        month2 = month2 or month1
+        y1 = int(year1) if year1 else start.year
+        y2 = int(year2) if year2 else y1
+        m1, m2 = months[month1.lower()], months[month2.lower()]
+        if not year2 and (m2, int(day2)) < (m1, int(day1)):
+            y2 += 1
+        try:
+            item_start = date(y1, m1, int(day1))
+            item_end = date(y2, m2, int(day2))
+        except ValueError:
+            return False
+        return item_start < end.date() and item_end >= start.date()
+    return True
+
+
+def clean_repeated_multipliers(text):
+    """Entfernt direkt doppelt extrahierte Multiplikatoren wie '5x 5x'."""
+    return re.sub(r"\\b(\\d+)\\s*[x×](?:\\s+\\1\\s*[x×])+\\b", r"\\1x", clean(text))
 
 
 def duplicate_item_key(items, text, category):
@@ -611,10 +655,16 @@ def collect(sources):
     for source in sources:
         source_name = source["name"]
 
+        source_window = next(
+            (entry.get("window") for entry in sources if entry.get("window")),
+            weekly_window(),
+        )
         for block in source["blocks"]:
             if not is_current_source_block(source_name, block):
                 continue
-            text = block["text"]
+            text = clean_repeated_multipliers(block["text"])
+            if not item_matches_week(text, source_window):
+                continue
             key = normalize(text)
 
             if not key or len(key) < 5 or is_editorial_noise(text):
