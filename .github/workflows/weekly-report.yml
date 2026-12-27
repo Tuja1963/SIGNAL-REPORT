@@ -1,4 +1,4 @@
-name: LS-INSIDER Quellen-Test
+name: SIGNAL-REPORT Wochenbericht
 
 on:
   workflow_dispatch:
@@ -35,5 +35,8 @@ jobs:
       - name: Programmlogik testen
         run: python -m unittest -v test_bot.py
 
-      - name: Quellen prüfen
+      - name: Bericht erstellen und bei geplantem Lauf an Discord senden
+        env:
+          DISCORD_TOKEN: \${{ secrets.DISCORD_TOKEN }}
+          DISCORD_CHANNEL_ID: \${{ secrets.DISCORD_CHANNEL_ID }}
         run: python bot.py
