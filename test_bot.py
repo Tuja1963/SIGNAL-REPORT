@@ -421,12 +421,24 @@ class CurrentSectionFilterTests(unittest.TestCase):
             {"context": ["GTA Online Weekly Hub", "GTA+ monthly benefits"]},
         ))
 
-    def test_gtabase_current_week_bonus_section_is_kept(self):
+    def test_gtabase_exact_current_week_section_is_kept(self):
+        window = weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ))
         self.assertTrue(is_current_source_block(
             "GTABase",
             {"context": ["This Week's GTA Online Bonuses & Discount",
+                         "GTA Online Weekly Update (December 23 - December 29)",
+                         "GTA$ & RP Bonuses"]},
+            window,
+        ))
+
+    def test_gtabase_multiweek_event_section_is_excluded(self):
+        window = weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ))
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"context": ["GTA Online Weekly Update (December 27, 2026), Bonuses & Discounts",
                          "GTA Online Weekly Update (December 17 - January 6)",
                          "GTA$ & RP Bonuses"]},
+            window,
         ))
 
     def test_gtabase_monthly_gta_plus_section_is_excluded(self):
