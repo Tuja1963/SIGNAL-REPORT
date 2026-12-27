@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bot import load_translation_cache, save_translation_cache, classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError, split_discord_messages, send_to_discord
+from bot import load_translation_cache, save_translation_cache, classify, collect, fetch_rockstar_posts, get_weekly_source, is_current_source_block, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError, split_discord_messages, send_to_discord
 
 TZ = ZoneInfo("Europe/Berlin")
 
@@ -167,6 +167,21 @@ class SourceWindowTests(unittest.TestCase):
             datetime(2026, 12, 24, 12, 0, tzinfo=TZ),
         )
         self.assertIsNone(window)
+
+
+    def test_gta_boom_live_hub_confirms_period_from_explicit_live_until_date(self):
+        window = parse_source_window(
+            "Offers live until Jan 6, 2027. GTA Online Weekly Hub. "
+            "Everything live in GTA Online right now, with the end date on every card.",
+            datetime(2026, 12, 27, 12, 0, tzinfo=TZ),
+        )
+        self.assertEqual(
+            window,
+            (
+                datetime(2026, 12, 23, 0, 0, tzinfo=TZ),
+                datetime(2026, 12, 30, 0, 0, tzinfo=TZ),
+            ),
+        )
 
     def test_current_dated_gtabase_title_confirms_current_week(self):
         window = parse_source_window(
@@ -379,6 +394,38 @@ class ClassificationContextTests(unittest.TestCase):
             ["Rockstar Newswire", "GTA Online Weekly Update", "Weekly Bonuses"],
         )
         self.assertEqual(category, "💰 Boni und GTA$ / RP")
+
+
+class CurrentSectionFilterTests(unittest.TestCase):
+    def test_gta_boom_available_now_section_is_kept(self):
+        self.assertTrue(is_current_source_block(
+            "GTA BOOM",
+            {"context": ["GTA Online Weekly Hub", "Available now"]},
+        ))
+
+    def test_gta_boom_event_lineup_section_is_kept(self):
+        self.assertTrue(is_current_source_block(
+            "GTA BOOM",
+            {"context": ["GTA Online Weekly Hub", "Event lineup"]},
+        ))
+
+    def test_gta_boom_announced_boosts_are_excluded(self):
+        self.assertFalse(is_current_source_block(
+            "GTA BOOM",
+            {"context": ["GTA Online Weekly Hub", "Announced boosts"]},
+        ))
+
+    def test_gta_plus_monthly_section_is_excluded(self):
+        self.assertFalse(is_current_source_block(
+            "GTA BOOM",
+            {"context": ["GTA Online Weekly Hub", "GTA+ monthly benefits"]},
+        ))
+
+    def test_other_sources_keep_existing_handling(self):
+        self.assertTrue(is_current_source_block(
+            "Rockstar Newswire",
+            {"context": ["Weekly Bonuses"]},
+        ))
 
 
 class CollectionTests(unittest.TestCase):
