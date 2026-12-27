@@ -29,6 +29,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; LS-INSIDER/1.0)"}
 TIMEZONE = ZoneInfo("Europe/Berlin")
 TIMEOUT = 25
 MAX_ITEMS = 12  # Höchstzahl insgesamt pro Bericht
+MAX_BLOCK_CHARS = 450  # Lange Sammeltexte werden nicht als Einzelmeldung ausgegeben
 ROCKSTAR_MAX_POSTS = 250
 
 MYMEMORY_API = "https://api.mymemory.translated.net/get"
@@ -492,8 +493,13 @@ def get_weekly_source(fetch_page=None, now=None):
 
 
 def is_editorial_noise(text):
-    """Filtert Seiteneinleitungen, Navigationsreste und reine Abschnittstitel."""
+    """Filtert Seiteneinleitungen, Sammeltexte, Navigationsreste und Abschnittstitel."""
     value = normalize(text)
+
+    # Lange Seitenzusammenfassungen vermischen oft mehrere Wochen und Meldungen.
+    # Konkrete Einzelmeldungen bleiben kurz genug und werden weiterhin geprüft.
+    if len(clean(text)) > MAX_BLOCK_CHARS:
+        return True
 
     if len(value) < 12:
         return True
