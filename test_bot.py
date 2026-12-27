@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bot import load_translation_cache, save_translation_cache, classify, collect, fetch_rockstar_posts, get_weekly_source, is_current_source_block, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError, split_discord_messages, send_to_discord
+from bot import load_translation_cache, save_translation_cache, classify, collect, fetch_rockstar_posts, get_weekly_source, is_current_source_block, is_gta_online_post, is_preview_content, is_editorial_noise, item_matches_week, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError, split_discord_messages, send_to_discord
 
 TZ = ZoneInfo("Europe/Berlin")
 
