@@ -1,5 +1,9 @@
 name: SIGNAL-REPORT Wochenbericht
 
+concurrency:
+  group: signal-report-weekly-delivery
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
   push:
@@ -24,7 +28,9 @@ jobs:
       - name: Übersetzungsspeicher wiederherstellen
         uses: actions/cache@v4
         with:
-          path: translation_cache.json
+          path: |
+            translation_cache.json
+            .signal-report-sent
           key: ${{ runner.os }}-ls-translation-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ runner.os }}-ls-translation-
