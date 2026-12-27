@@ -26,7 +26,7 @@ FALLBACK_SOURCE = (
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; LS-INSIDER/1.0)"}
 TIMEZONE = ZoneInfo("Europe/Berlin")
 TIMEOUT = 25
-MAX_ITEMS = 12
+MAX_ITEMS = 12  # Höchstzahl insgesamt pro Bericht
 ROCKSTAR_MAX_POSTS = 250
 
 MYMEMORY_API = "https://api.mymemory.translated.net/get"
@@ -658,8 +658,11 @@ def create_report(sources, now=None, translator=None):
         for entry in items.values():
             grouped[entry["category"]].append(entry)
 
+        # Maximal 12 Meldungen im gesamten Bericht, nicht je Kategorie.
+        remaining = MAX_ITEMS
         for category, entries in grouped.items():
-            if not entries:
+            selected = entries[:remaining]
+            if not selected:
                 continue
 
             lines += [
@@ -668,16 +671,16 @@ def create_report(sources, now=None, translator=None):
                 "",
             ]
 
-            for entry in entries[:MAX_ITEMS]:
-                lines.append("- " + german(entry["text"]))
-
-                if entry["context"]:
-                    lines.append("  Bereich: " + german(entry["context"]))
-
+            for entry in selected:
                 lines += [
+                    "- " + german(entry["text"]),
                     "  Quelle: " + source_label(entry["sources"]),
                     "",
                 ]
+
+            remaining -= len(selected)
+            if remaining <= 0:
+                break
 
     lines += [
         "-" * 42,
@@ -685,7 +688,7 @@ def create_report(sources, now=None, translator=None):
         "Automatische Auswertung: Inhalte können unvollständig sein.",
         "Rockstar-Angaben haben Vorrang. Andere Quellen dienen "
         "zur Ergänzung und Gegenprüfung.",
-        "Meldungen werden sinngemäß übersetzt; bei Übersetzungsausfall bleibt der Originaltext stehen.",
+        "Meldungen werden sinngemäß ins Deutsche übersetzt. Bei Übersetzungsausfall wird kein Bericht ausgegeben.",
         "",
         "Es wurde nichts an Discord gesendet.",
     ]
