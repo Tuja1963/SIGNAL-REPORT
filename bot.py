@@ -558,6 +558,23 @@ def is_preview_content(text):
     return not any(re.search(pattern, value, re.IGNORECASE) for pattern in disclaimer_patterns)
 
 
+def duplicate_item_key(items, text, category):
+    """Erkennt nahezu identische Meldungen, ohne unterschiedliche Zahlenwerte zu vermischen."""
+    from difflib import SequenceMatcher
+
+    candidate = normalize(text)
+    numbers = re.findall(r"\\d+(?:[.,]\\d+)?\\s*[x×%]?", candidate)
+    for key, entry in items.items():
+        if entry["category"] != category:
+            continue
+        existing_numbers = re.findall(r"\\d+(?:[.,]\\d+)?\\s*[x×%]?", key)
+        if numbers != existing_numbers:
+            continue
+        if SequenceMatcher(None, candidate, key).ratio() >= 0.90:
+            return key
+    return None
+
+
 def collect(sources):
     items = {}
     preview = {}
@@ -587,16 +604,19 @@ def collect(sources):
             if not category:
                 continue
 
-            if key not in items:
-                items[key] = {
+            match_key = duplicate_item_key(items, text, category)
+            item_key = match_key or key
+
+            if item_key not in items:
+                items[item_key] = {
                     "category": category,
                     "text": text,
                     "context": " > ".join(block["context"][-2:]),
                     "sources": [],
                 }
 
-            if source_name not in items[key]["sources"]:
-                items[key]["sources"].append(source_name)
+            if source_name not in items[item_key]["sources"]:
+                items[item_key]["sources"].append(source_name)
 
     return items, preview
 
