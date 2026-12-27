@@ -1005,15 +1005,25 @@ def main():
     event_name = os.environ.get("GITHUB_EVENT_NAME", "")
     if event_name in ("schedule", "workflow_dispatch"):
         if sources:
-            send_to_discord(
-                report,
-                os.environ.get("DISCORD_TOKEN"),
-                os.environ.get("DISCORD_CHANNEL_ID"),
-            )
-            # Erst nach vollständig erfolgreichem Versand markieren.
-            # Der GitHub-Actions-Cache verhindert einen zweiten Versand am selben Tag.
-            with open(".signal-report-sent", "w", encoding="utf-8") as marker:
-                marker.write(datetime.now(TIMEZONE).strftime("%Y-%m-%d"))
+            today = datetime.now(TIMEZONE).strftime("%Y-%m-%d")
+            marker_path = ".signal-report-sent"
+            try:
+                with open(marker_path, "r", encoding="utf-8") as marker:
+                    last_sent = marker.read().strip()
+            except OSError:
+                last_sent = ""
+
+            if last_sent == today:
+                print("Discord-Versand übersprungen: heutiger Bericht wurde bereits veröffentlicht.")
+            else:
+                send_to_discord(
+                    report,
+                    os.environ.get("DISCORD_TOKEN"),
+                    os.environ.get("DISCORD_CHANNEL_ID"),
+                )
+                # Erst nach vollständig erfolgreichem Versand markieren.
+                with open(marker_path, "w", encoding="utf-8") as marker:
+                    marker.write(today)
         else:
             print("Discord-Versand übersprungen: keine Quelle verfügbar.")
     else:
