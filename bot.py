@@ -193,6 +193,12 @@ def parse_source_window(text, now=None):
     now = now or datetime.now(TIMEZONE)
     excerpt = clean(text)[:2500]
 
+    # Der neue GTA-BOOM-Wochen-Hub kennzeichnet den Live-Inhalt ausdrücklich.
+    # Er zeigt die aktuell verfügbaren Angebote und deren jeweiliges Ablaufdatum.
+    if ("everything live in gta online right now" in excerpt.lower()
+            and re.search(r"offers live until\\s+[A-Z][a-z]+\\s+\\d{1,2},\\s+\\d{4}", excerpt, re.I)):
+        return weekly_window(now)
+
     # GTABase kennzeichnet die täglich aktualisierte Übersichtsseite mit
     # einem datierten Titel, z. B. "GTA Online Weekly Update (December 24, 2026)".
     # Nur wenn dieses Datum exakt dem Abrufdatum entspricht, gilt die Seite
@@ -575,6 +581,17 @@ def duplicate_item_key(items, text, category):
     return None
 
 
+def is_current_source_block(source_name, block):
+    """Lässt beim GTA-BOOM-Hub nur ausdrücklich aktive Angebotsbereiche zu."""
+    if source_name != "GTA BOOM":
+        return True
+
+    context = {normalize(part) for part in block.get("context", [])}
+    if context & {"announced boosts", "upcoming bonuses", "angekundigte boni"}:
+        return False
+    return bool(context & {"available now", "event lineup"})
+
+
 def collect(sources):
     items = {}
     preview = {}
@@ -583,6 +600,8 @@ def collect(sources):
         source_name = source["name"]
 
         for block in source["blocks"]:
+            if not is_current_source_block(source_name, block):
+                continue
             text = block["text"]
             key = normalize(text)
 
@@ -697,6 +716,9 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
             ]
 
     else:
+        if not items:
+            lines += ["Keine bestätigten neuen Meldungen.", ""]
+
         grouped = {category: [] for category in CATEGORIES}
 
         for entry in items.values():
