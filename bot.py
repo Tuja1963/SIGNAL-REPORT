@@ -563,11 +563,11 @@ def duplicate_item_key(items, text, category):
     from difflib import SequenceMatcher
 
     candidate = normalize(text)
-    numbers = re.findall(r"\\d+(?:[.,]\\d+)?\\s*[x×%]?", candidate)
+    numbers = re.findall(r"\d+(?:[.,]\d+)?\s*[x×%]?", candidate)
     for key, entry in items.items():
         if entry["category"] != category:
             continue
-        existing_numbers = re.findall(r"\\d+(?:[.,]\\d+)?\\s*[x×%]?", key)
+        existing_numbers = re.findall(r"\d+(?:[.,]\d+)?\s*[x×%]?", key)
         if numbers != existing_numbers:
             continue
         if SequenceMatcher(None, candidate, key).ratio() >= 0.90:
