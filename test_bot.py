@@ -447,6 +447,19 @@ class CurrentSectionFilterTests(unittest.TestCase):
             {"context": ["Previous Week", "Weekly Challenge"]},
         ))
 
+    def test_gtabase_unscoped_block_is_excluded(self):
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"text": "Pizza pays 5x GTA$ this week.", "context": []},
+        ))
+
+    def test_gtabase_monthly_gta_plus_section_is_excluded(self):
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"text": "Free for GTA+ members: Widowmaker and Railgun.",
+             "context": ["This Week's GTA Online Bonuses", "Free Offers"]},
+        ))
+
     def test_other_sources_keep_existing_handling(self):
         self.assertTrue(is_current_source_block(
             "Rockstar Newswire",
@@ -483,9 +496,9 @@ class CollectionTests(unittest.TestCase):
 
     def test_old_and_future_dated_items_are_excluded(self):
         source = {"name": "GTABase", "window": weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ)), "blocks": [
-            {"text": "December 17-22: Win five modes for 200000 GTA$", "context": [], "preview": False},
-            {"text": "December 23-29: Win five snowball deathmatches for 200000 GTA$", "context": [], "preview": False},
-            {"text": "December 30, 2026 - January 6, 2027: Complete ten pizza deliveries", "context": [], "preview": False},
+            {"text": "December 17-22: Win five modes for 200000 GTA$", "context": ["This Week's GTA Online Bonuses"], "preview": False},
+            {"text": "December 23-29: Win five snowball deathmatches for 200000 GTA$", "context": ["This Week's GTA Online Bonuses"], "preview": False},
+            {"text": "December 30, 2026 - January 6, 2027: Complete ten pizza deliveries", "context": ["This Week's GTA Online Bonuses"], "preview": False},
         ]}
         items, _ = collect([source])
         texts = [entry["text"] for entry in items.values()]
@@ -507,7 +520,7 @@ class CollectionTests(unittest.TestCase):
             "name": "GTABase",
             "blocks": [
                 {"text": "Christmas event offers double GTA$ on MonstroCiti missions this week.",
-                 "context": [], "preview": False},
+                 "context": ["This Week's GTA Online Bonuses"], "preview": False},
                 {"text": "The Christmas event offers double GTA$ on MonstroCiti missions this week!",
                  "context": [], "preview": False},
             ],
