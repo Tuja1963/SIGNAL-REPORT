@@ -251,7 +251,7 @@ class ClassificationContextTests(unittest.TestCase):
             "Earn double GTA$ on all featured missions this week.",
             ["Rockstar Newswire", "GTA Online Weekly Update", "Weekly Bonuses"],
         )
-        self.assertIsNone(category)
+        self.assertEqual(category, "💰 Boni und GTA$ / RP")
 
 
 class CollectionTests(unittest.TestCase):
