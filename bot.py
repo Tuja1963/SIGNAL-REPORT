@@ -1,5 +1,7 @@
 
 import html
+import json
+import os
 import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -102,6 +104,23 @@ def split_translation_segments(text):
         if current:
             segments.append(current)
     return segments
+
+
+
+def load_translation_cache(path="translation_cache.json"):
+    """Lädt bereits übersetzte Texte aus dem von Actions wiederhergestellten Cache."""
+    try:
+        with open(path, "r", encoding="utf-8") as cache_file:
+            data = json.load(cache_file)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def save_translation_cache(cache, path="translation_cache.json"):
+    """Speichert erfolgreiche Übersetzungen für den nächsten Workflow-Lauf."""
+    with open(path, "w", encoding="utf-8") as cache_file:
+        json.dump(cache, cache_file, ensure_ascii=False, indent=2)
 
 
 class TranslationError(RuntimeError):
@@ -593,9 +612,9 @@ def source_label(names):
     return " / ".join(names) + " (nicht direkt von Rockstar bestätigt)"
 
 
-def create_report(sources, now=None, translator=None):
+def create_report(sources, now=None, translator=None, translation_cache=None):
     now = now or datetime.now(TIMEZONE)
-    translation_cache = {}
+    translation_cache = translation_cache if translation_cache is not None else {}
     translation_budget = [0]
 
     def german(value):
@@ -712,12 +731,16 @@ def main():
         sources.append(rockstar)
 
     print("\nBericht wird erstellt ...\n")
+    cache_path = os.environ.get("LS_TRANSLATION_CACHE", "translation_cache.json")
+    translation_cache = load_translation_cache(cache_path)
     try:
-        report = create_report(sources)
+        report = create_report(sources, translation_cache=translation_cache)
     except TranslationError as exc:
         print(f"BERICHT NICHT AUSGEGEBEN: {exc}")
         print("Es wurde kein unvollständig übersetzter Bericht erstellt.")
         return
+    finally:
+        save_translation_cache(translation_cache, cache_path)
     print(report)
     print("\nAuswertung abgeschlossen.")
 
