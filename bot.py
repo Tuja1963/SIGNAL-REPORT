@@ -696,8 +696,12 @@ def is_current_source_block(source_name, block, window=None):
             except ValueError:
                 return False
             active_start = window[0].date()
-            active_end = (window[1] - timedelta(days=1)).date()
-            if title_start != active_start or title_end != active_end:
+            active_end_exclusive = window[1].date()
+            # Ein übergreifender Event-Beitrag darf aktuelle Wochenangebote
+            # enthalten. Die einzelnen Meldungen werden zusätzlich anhand
+            # ihrer eigenen Datumsangaben durch item_matches_week geprüft.
+            # Vorherige und erst künftig beginnende Rotationen bleiben draußen.
+            if title_start >= active_end_exclusive or title_end < active_start:
                 return False
 
     heading = normalize(context)
