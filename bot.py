@@ -25,7 +25,7 @@ FALLBACK_SOURCE = (
     "https://www.gtabase.com/gta-online/weekly-update-bonuses-discounts",
 )
 
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; LS-INSIDER/1.0)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; SIGNAL-REPORT/1.0)"}
 TIMEZONE = ZoneInfo("Europe/Berlin")
 TIMEOUT = 25
 MAX_ITEMS = 12  # Höchstzahl insgesamt pro Bericht
@@ -656,7 +656,7 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
     elif thursday:
         title = "DONNERSTAGSBERICHT"
     else:
-        title = "LS-INSIDER QUELLENBERICHT"
+        title = "LAGEBERICHT"
 
     lines = [
         "=" * 42,
