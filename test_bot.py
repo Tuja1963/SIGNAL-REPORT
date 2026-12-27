@@ -522,7 +522,7 @@ class CollectionTests(unittest.TestCase):
                 {"text": "Christmas event offers double GTA$ on MonstroCiti missions this week.",
                  "context": ["This Week's GTA Online Bonuses"], "preview": False},
                 {"text": "The Christmas event offers double GTA$ on MonstroCiti missions this week!",
-                 "context": [], "preview": False},
+                 "context": ["This Week's GTA Online Bonuses"], "preview": False},
             ],
         }]
         items, _ = collect(sources)
@@ -533,9 +533,9 @@ class CollectionTests(unittest.TestCase):
             "name": "GTABase",
             "blocks": [
                 {"text": "Pizza This pays 5x GTA$ and RP this week.",
-                 "context": [], "preview": False},
+                 "context": ["This Week's GTA Online Bonuses"], "preview": False},
                 {"text": "Pizza This pays 3x GTA$ and RP this week.",
-                 "context": [], "preview": False},
+                 "context": ["This Week's GTA Online Bonuses"], "preview": False},
             ],
         }]
         items, _ = collect(sources)
@@ -548,7 +548,7 @@ class CollectionTests(unittest.TestCase):
                 {"text": text, "context": [], "preview": False}
             ]},
             {"name": "GTA BOOM", "blocks": [
-                {"text": text, "context": [], "preview": False}
+                {"text": text, "context": ["Weekly Bonuses"], "preview": False}
             ]},
         ]
         items, _ = collect(sources)
