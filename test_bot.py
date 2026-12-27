@@ -6,9 +6,34 @@ from unittest.mock import Mock, patch
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bot import load_translation_cache, save_translation_cache, classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError
+from bot import load_translation_cache, save_translation_cache, classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError, split_discord_messages, send_to_discord
 
 TZ = ZoneInfo("Europe/Berlin")
+
+
+class DiscordDeliveryTests(unittest.TestCase):
+    def test_long_report_is_split_at_discord_limit(self):
+        messages = split_discord_messages("A" * 1500 + "\n" + "B" * 1000)
+        self.assertEqual(len(messages), 2)
+        self.assertTrue(all(len(message) <= 2000 for message in messages))
+
+    @patch("bot.requests.post")
+    def test_report_is_sent_with_bot_auth_and_mentions_disabled(self, post):
+        response = Mock()
+        response.raise_for_status.return_value = None
+        post.return_value = response
+
+        send_to_discord("SIGNAL-REPORT Testmeldung", "secret-token", "123456789")
+
+        post.assert_called_once()
+        self.assertEqual(
+            post.call_args.kwargs["headers"]["Authorization"],
+            "Bot secret-token",
+        )
+        self.assertEqual(
+            post.call_args.kwargs["json"]["allowed_mentions"],
+            {"parse": []},
+        )
 
 
 class TranslationCacheTests(unittest.TestCase):
