@@ -421,6 +421,32 @@ class CurrentSectionFilterTests(unittest.TestCase):
             {"context": ["GTA Online Weekly Hub", "GTA+ monthly benefits"]},
         ))
 
+    def test_gtabase_current_week_bonus_section_is_kept(self):
+        self.assertTrue(is_current_source_block(
+            "GTABase",
+            {"context": ["This Week's GTA Online Bonuses & Discount",
+                         "GTA Online Weekly Update (December 17 - January 6)",
+                         "GTA$ & RP Bonuses"]},
+        ))
+
+    def test_gtabase_monthly_gta_plus_section_is_excluded(self):
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"context": ["GTA+ Members This Month", "Free Benefits"]},
+        ))
+
+    def test_gtabase_next_week_section_is_excluded(self):
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"context": ["Next Week", "Weekly Challenge"]},
+        ))
+
+    def test_gtabase_previous_week_section_is_excluded(self):
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"context": ["Previous Week", "Weekly Challenge"]},
+        ))
+
     def test_other_sources_keep_existing_handling(self):
         self.assertTrue(is_current_source_block(
             "Rockstar Newswire",
