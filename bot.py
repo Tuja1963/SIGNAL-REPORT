@@ -738,18 +738,18 @@ def collect(sources):
         for block in source["blocks"]:
             section_ok = is_current_source_block(source_name, block, source_window)
             text = clean_repeated_multipliers(block["text"])
-            week_ok = item_matches_week(text, source_window)
-            # Temporäre Diagnose für genau die auffälligen Inhalte aus dem Live-Bericht.
-            if source_name == "GTABase" and re.search(
-                r"pizza|monstrociti|history|snowball|schneeball", text, re.I
-            ):
-                print(
-                    "FILTER-DIAGNOSE | "
-                    f"Abschnitt={block.get('context', [])!r} | "
-                    f"Wochenfenster={source_window[0].date()} bis {(source_window[1] - timedelta(days=1)).date()} | "
-                    f"Abschnitt_ok={section_ok} | Woche_ok={week_ok} | "
-                    f"Redaktionell={is_editorial_noise(text)} | Text={text[:220]!r}"
+            # GTABase kürzt den Kartentitel "Pizza This..." ab.
+            # Der vollständige Angebotsname steht im selben Wochenartikel:
+            # Pizza Deliveries erhalten 5X GTA$ & RP.
+            if source_name == "GTABase":
+                text = re.sub(
+                    r"^Pizza This\.{1,3}\s*",
+                    "Pizza Deliveries ",
+                    text,
+                    count=1,
+                    flags=re.IGNORECASE,
                 )
+            week_ok = item_matches_week(text, source_window)
             if not section_ok or not week_ok:
                 continue
             key = normalize(text)
