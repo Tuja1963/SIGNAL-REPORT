@@ -316,6 +316,12 @@ class PreviewContentTests(unittest.TestCase):
 
 
 class EditorialNoiseTests(unittest.TestCase):
+    def test_long_multi_week_summary_is_rejected(self):
+        from bot import is_editorial_noise, MAX_BLOCK_CHARS
+        summary = "GTA Online weekly update details " * 30
+        self.assertGreater(len(summary), MAX_BLOCK_CHARS)
+        self.assertTrue(is_editorial_noise(summary))
+
     def test_generic_page_intro_is_rejected(self):
         from bot import is_editorial_noise
         self.assertTrue(is_editorial_noise(
