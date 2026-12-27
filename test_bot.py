@@ -1,11 +1,62 @@
 import unittest
+import requests
 from unittest.mock import Mock, patch
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bot import classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS
+from bot import classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report
 
 TZ = ZoneInfo("Europe/Berlin")
+
+
+class TranslationTests(unittest.TestCase):
+    def test_long_paragraph_is_split_below_api_byte_limit(self):
+        parts = split_translation_segments(" ".join(["GTA Online update"] * 40))
+        self.assertGreater(len(parts), 1)
+        self.assertTrue(all(len(part.encode("utf-8")) <= 500 for part in parts))
+
+    @patch("bot.requests.get")
+    def test_translates_one_segment_to_german(self, get):
+        response = Mock()
+        response.raise_for_status.return_value = None
+        response.json.return_value = {
+            "responseStatus": 200,
+            "responseData": {"translatedText": "Doppelte GTA$ für Missionen."},
+        }
+        get.return_value = response
+
+        result = translate_text("Double GTA$ for missions.", cache={}, budget=[0])
+
+        self.assertEqual(result, "Doppelte GTA$ für Missionen.")
+        get.assert_called_once()
+        self.assertEqual(get.call_args.kwargs["params"]["langpair"], "en|de")
+
+    @patch("bot.requests.get")
+    def test_keeps_original_when_translation_service_fails(self, get):
+        get.side_effect = requests.RequestException("offline")
+        original = "Double GTA$ for missions."
+
+        result = translate_text(original, cache={}, budget=[0])
+
+        self.assertEqual(result, original)
+        get.assert_called_once()
+
+    def test_report_can_use_injected_translator_without_network(self):
+        source = {
+            "name": "Rockstar Newswire",
+            "blocks": [{
+                "text": "Earn double GTA$ on all featured missions this week.",
+                "context": ["Rockstar Newswire", "Weekly Bonuses"],
+                "preview": False,
+            }],
+        }
+        report = create_report(
+            [source],
+            now=datetime(2026, 12, 24, 12, 0, tzinfo=TZ),
+            translator=lambda value: "DE: " + value,
+        )
+        self.assertIn("DE: Earn double GTA$", report)
+        self.assertIn("DE: Rockstar Newswire > Weekly Bonuses", report)
 
 
 class WeeklyWindowTests(unittest.TestCase):
