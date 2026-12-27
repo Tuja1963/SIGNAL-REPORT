@@ -595,7 +595,7 @@ def is_current_source_block(source_name, block):
         "announced boosts",
         "upcoming bonuses",
         "upcoming events",
-        "gta+ monthly benefits",
+        "gta monthly benefits",
         "previous week",
         "last week",
         "past weeks",
