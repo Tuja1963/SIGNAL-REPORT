@@ -86,7 +86,7 @@ def split_translation_segments(text):
 
     # MyMemory erlaubt maximal 500 Bytes je Segment. Bei langen Absätzen
     # werden einzelne Sätze getrennt; überlange Sätze zusätzlich an Wortgrenzen.
-    sentences = re.split(r"(?<=[.!?])\\s+", text)
+    sentences = re.split(r"(?<=[.!?])\s+", text)
     segments = []
     for sentence in sentences:
         words = sentence.split()
