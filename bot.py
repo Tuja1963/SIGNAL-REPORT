@@ -626,8 +626,8 @@ def duplicate_item_key(items, text, category):
 
 
 def is_current_source_block(source_name, block):
-    """Schließt bei GTA BOOM klar angekündigte oder nicht-wöchentliche Bereiche aus."""
-    if source_name != "GTA BOOM":
+    """Schließt Vorschau-, Rückblick- und Monatsbereiche aus Wochenquellen aus."""
+    if source_name not in ("GTA BOOM", "GTABase"):
         return True
 
     context = " ".join(block.get("context", []))
@@ -637,13 +637,21 @@ def is_current_source_block(source_name, block):
     heading = normalize(context)
     excluded_sections = (
         "announced boosts",
+        "announced boost",
+        "angekundigte boni",
         "upcoming bonuses",
         "upcoming events",
+        "next week",
         "gta monthly benefits",
+        "gta members this month",
+        "gta plus members this month",
+        "gta monthly",
         "previous week",
         "last week",
         "past weeks",
         "previous rotation",
+        "previous updates",
+        "history of weekly updates",
     )
     return not any(section in heading for section in excluded_sections)
 
