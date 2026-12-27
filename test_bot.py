@@ -431,13 +431,29 @@ class CurrentSectionFilterTests(unittest.TestCase):
             window,
         ))
 
-    def test_gtabase_multiweek_event_section_is_excluded(self):
+    def test_gtabase_overlapping_multiweek_event_section_is_kept(self):
         window = weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ))
-        self.assertFalse(is_current_source_block(
+        self.assertTrue(is_current_source_block(
             "GTABase",
             {"context": ["GTA Online Weekly Update (December 27, 2026), Bonuses & Discounts",
                          "GTA Online Weekly Update (December 17 - January 6)",
                          "GTA$ & RP Bonuses"]},
+            window,
+        ))
+
+    def test_gtabase_previous_rotation_section_is_excluded(self):
+        window = weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ))
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"context": ["GTA Online Weekly Update (December 17 - December 22)"]},
+            window,
+        ))
+
+    def test_gtabase_future_rotation_section_is_excluded(self):
+        window = weekly_window(datetime(2026, 12, 27, 12, 0, tzinfo=TZ))
+        self.assertFalse(is_current_source_block(
+            "GTABase",
+            {"context": ["GTA Online Weekly Update (December 30 - January 6)"]},
             window,
         ))
 
