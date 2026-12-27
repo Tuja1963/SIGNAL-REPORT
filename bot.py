@@ -582,14 +582,26 @@ def duplicate_item_key(items, text, category):
 
 
 def is_current_source_block(source_name, block):
-    """Lässt beim GTA-BOOM-Hub nur ausdrücklich aktive Angebotsbereiche zu."""
+    """Schließt bei GTA BOOM klar angekündigte oder nicht-wöchentliche Bereiche aus."""
     if source_name != "GTA BOOM":
         return True
 
-    context = {normalize(part) for part in block.get("context", [])}
-    if context & {"announced boosts", "upcoming bonuses", "angekundigte boni"}:
-        return False
-    return bool(context & {"available now", "event lineup"})
+    context = " ".join(block.get("context", []))
+    if not context:
+        return True
+
+    heading = normalize(context)
+    excluded_sections = (
+        "announced boosts",
+        "upcoming bonuses",
+        "upcoming events",
+        "gta+ monthly benefits",
+        "previous week",
+        "last week",
+        "past weeks",
+        "previous rotation",
+    )
+    return not any(section in heading for section in excluded_sections)
 
 
 def collect(sources):
