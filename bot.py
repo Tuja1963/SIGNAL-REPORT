@@ -514,6 +514,11 @@ def is_editorial_noise(text):
     if len(value) < 12:
         return True
 
+    if "history" in value and (
+        "weekly updates" in value or "weekly bonuses" in value
+    ):
+        return True
+
     noise_patterns = (
         r"^on this page\b",
         r"^here you can always stay up to date\b",
@@ -603,8 +608,8 @@ def item_matches_week(text, window):
 
     # Auch Monatsankündigungen ohne Tageszahl erkennen (z. B. "available in January").
     month_match = re.search(
-        rf"\\b(?:in|during|from|starting|available in)\\s+({month_names})"
-        rf"(?:\\s+(\\d{{4}}))?\\b",
+        rf"\b(?:in|during|from|starting|available in)\s+({month_names})"
+        rf"(?:\s+(\d{{4}}))?\b",
         value,
         re.IGNORECASE,
     )
