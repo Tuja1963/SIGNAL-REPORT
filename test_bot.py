@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bot import classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report
+from bot import classify, collect, fetch_rockstar_posts, get_weekly_source, is_gta_online_post, is_preview_content, parse_rockstar_date, parse_source_window, weekly_window, ROCKSTAR_MAX_POSTS, split_translation_segments, translate_text, create_report, TranslationError
 
 TZ = ZoneInfo("Europe/Berlin")
 
@@ -32,14 +32,16 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(get.call_args.kwargs["params"]["langpair"], "en|de")
 
     @patch("bot.requests.get")
-    def test_keeps_original_when_translation_service_fails(self, get):
+    def test_aborts_translation_when_service_fails(self, get):
         get.side_effect = requests.RequestException("offline")
-        original = "Double GTA$ for missions."
 
-        result = translate_text(original, cache={}, budget=[0])
-
-        self.assertEqual(result, original)
+        with self.assertRaises(TranslationError):
+            translate_text("Double GTA$ for missions.", cache={}, budget=[0])
         get.assert_called_once()
+
+    def test_aborts_translation_when_report_budget_is_exceeded(self):
+        with self.assertRaises(TranslationError):
+            translate_text("Double GTA$ for missions.", cache={}, budget=[4500])
 
     def test_report_can_use_injected_translator_without_network(self):
         source = {
