@@ -688,15 +688,24 @@ def collect(sources):
     for source in sources:
         source_name = source["name"]
 
-        source_window = next(
-            (entry.get("window") for entry in sources if entry.get("window")),
-            weekly_window(),
-        )
+        # Jede Quelle wird gegen ihren eigenen bestätigten Zeitraum geprüft.
+        source_window = source.get("window") or weekly_window()
         for block in source["blocks"]:
-            if not is_current_source_block(source_name, block):
-                continue
+            section_ok = is_current_source_block(source_name, block)
             text = clean_repeated_multipliers(block["text"])
-            if not item_matches_week(text, source_window):
+            week_ok = item_matches_week(text, source_window)
+            # Temporäre Diagnose für genau die auffälligen Inhalte aus dem Live-Bericht.
+            if source_name == "GTABase" and re.search(
+                r"pizza|monstrociti|history|snowball|schneeball", text, re.I
+            ):
+                print(
+                    "FILTER-DIAGNOSE | "
+                    f"Abschnitt={block.get('context', [])!r} | "
+                    f"Wochenfenster={source_window[0].date()} bis {(source_window[1] - timedelta(days=1)).date()} | "
+                    f"Abschnitt_ok={section_ok} | Woche_ok={week_ok} | "
+                    f"Redaktionell={is_editorial_noise(text)} | Text={text[:220]!r}"
+                )
+            if not section_ok or not week_ok:
                 continue
             key = normalize(text)
 
