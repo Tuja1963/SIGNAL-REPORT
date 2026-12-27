@@ -196,7 +196,7 @@ def parse_source_window(text, now=None):
     # Der neue GTA-BOOM-Wochen-Hub kennzeichnet den Live-Inhalt ausdrücklich.
     # Er zeigt die aktuell verfügbaren Angebote und deren jeweiliges Ablaufdatum.
     if ("everything live in gta online right now" in excerpt.lower()
-            and re.search(r"offers live until\\s+[A-Z][a-z]+\\s+\\d{1,2},\\s+\\d{4}", excerpt, re.I)):
+            and re.search(r"offers live until\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}", excerpt, re.I)):
         return weekly_window(now)
 
     # GTABase kennzeichnet die täglich aktualisierte Übersichtsseite mit
