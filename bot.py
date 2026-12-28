@@ -790,10 +790,15 @@ def collect(sources):
 
 
 def source_marker(entry):
-    """Kennzeichnet jede Meldung nach ihrer tatsächlichen Quellenlage."""
-    if "Rockstar Newswire" in entry.get("sources", []):
+    """Kennzeichnet jede Meldung nach ihrer tatsächlichen Quelle."""
+    sources = entry.get("sources", [])
+    if "Rockstar Newswire" in sources:
         return "[ROCKSTAR]"
-    return "[GTABASE]"
+    if "GTA BOOM" in sources:
+        return "[GTA BOOM]"
+    if "GTABase" in sources:
+        return "[GTABASE]"
+    return "[QUELLE PRÜFEN]"
 
 
 def source_summary(sources):
@@ -805,11 +810,10 @@ def source_summary(sources):
     else:
         lines.append("- ROCKSTAR: Newswire nicht erreichbar; keine offizielle Gegenprüfung möglich.")
     for name in checked:
-        if name != "Rockstar Newswire":
-            lines.append(
-                f"- {name.upper()}: ergänzende Quelle; [GTABASE] kennzeichnet "
-                "Meldungen, die nicht direkt von Rockstar bestätigt sind."
-            )
+        if name == "GTA BOOM":
+            lines.append("- GTA BOOM: ergänzende Quelle; [GTA BOOM] kennzeichnet diese Meldungen.")
+        elif name == "GTABase":
+            lines.append("- GTABASE: ergänzende Quelle; [GTABASE] kennzeichnet diese Meldungen.")
     return lines
 
 def create_report(sources, now=None, translator=None, translation_cache=None):
@@ -893,7 +897,7 @@ def create_report(sources, now=None, translator=None, translation_cache=None):
 
             for entry in selected:
                 lines += [
-                    "- " + german(entry["text"]),
+                    "- " + source_marker(entry) + " " + german(entry["text"]),
                     "",
                 ]
 
