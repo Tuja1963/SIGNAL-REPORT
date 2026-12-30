@@ -10,7 +10,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: "0 9 * * 3,4"
+    - cron: "17 9 * * 3,4"
 
 jobs:
   source-check:
